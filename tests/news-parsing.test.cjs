@@ -3,7 +3,7 @@ const test = require('node:test');
 const { loadCard } = require('./helpers/load-card.cjs');
 
 const helpers = loadCard();
-const pageUrl = 'https://www.schwerin.de/politik-verwaltung/stadtverwaltung/pressestelle/pressemitteilungen/';
+const pageUrl = 'https://www.schwerin.de/pressemitteilungen/';
 
 test('parseHtmlNews extracts event-item-content articles with normalized public links', () => {
   const html = `
@@ -58,6 +58,25 @@ test('parseHtmlNews deduplicates repeated article links', () => {
 
   assert.equal(items.length, 1);
   assert.equal(items[0].url, 'https://www.schwerin.de/news/stadtvertretung-tagt/');
+});
+
+test('parseHtmlNews extracts the current press release list with ISO dates', () => {
+  const html = `
+    <ul class="liste">
+      <li><time datetime="2026-12-18">18.12.2026</time><a href="/pressemitteilungen/erste-meldung">Erste aktuelle Pressemitteilung</a></li>
+      <li><time datetime="2026-12-17">17.12.2026</time><a href="https://www.schwerin.de/pressemitteilungen/zweite-meldung">Zweite aktuelle Pressemitteilung</a></li>
+      <li><time datetime="ungültig">Datum</time><a href="/pressemitteilungen/ungueltig">Meldung mit ungültigem Datum</a></li>
+    </ul>
+  `;
+
+  const items = helpers.parseHtmlNews(html, pageUrl);
+
+  assert.deepEqual(items.map((item) => item.date), ['2026-12-18', '2026-12-17']);
+  assert.deepEqual(items.map((item) => item.url), [
+    'https://www.schwerin.de/pressemitteilungen/erste-meldung',
+    'https://www.schwerin.de/pressemitteilungen/zweite-meldung',
+  ]);
+  assert.equal(items[0].category, '');
 });
 
 test('findFeedUrl discovers secure feed links only', () => {

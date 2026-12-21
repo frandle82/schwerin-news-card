@@ -2,7 +2,7 @@
 (function initSchwerinNewsCard(global) {
   'use strict';
 
-  const DEFAULT_PAGE_URL = 'https://www.schwerin.de/politik-verwaltung/stadtverwaltung/pressestelle/pressemitteilungen/';
+  const DEFAULT_PAGE_URL = 'https://www.schwerin.de/pressemitteilungen/';
   const ALL_TOPICS = 'Alle Themen';
   const DEFAULT_CONFIG = {
     title: 'Schwerin – Pressemitteilungen',
@@ -56,7 +56,7 @@
     }
 
     if (url.protocol !== 'https:' || !PUBLIC_HOST_PATTERN.test(url.hostname)) return '';
-    if (!url.pathname.startsWith('/news/')) return '';
+    if (!url.pathname.startsWith('/news/') && !url.pathname.startsWith('/pressemitteilungen/')) return '';
     return url.href;
   }
 
@@ -129,34 +129,40 @@
   }
 
   function parseHtmlNews(html, base) {
-    // Extract linked articles from the supported event-item-content markup.
+    // Support both the former event markup and the current press release list.
     const doc = parseDocument(html, 'text/html');
     const items = new Map();
-    const selectors = [
+
+    const addItem = (anchor, date, category = '') => {
+      const title = normalizeWhitespace(anchor.textContent);
+      if (title.length < 8) return;
+      const url = normalizeArticleUrl(anchor.getAttribute('href'), base);
+      if (url && date && !items.has(url)) items.set(url, { title, url, date, category });
+    };
+
+    for (const anchor of doc.querySelectorAll([
       '.event-item-content h2 a[href]',
       '.event-item-content h3 a[href]',
       '.event-item-content h4 a[href]',
-    ].join(', ');
-
-    for (const anchor of doc.querySelectorAll(selectors)) {
-      const title = normalizeWhitespace(anchor.textContent);
-      if (title.length < 8) continue;
-
-      const url = normalizeArticleUrl(anchor.getAttribute('href'), base);
-      if (!url) continue;
-
+    ].join(', '))) {
       const content = anchor.closest('.event-item-content');
-      if (!content) continue;
-
-      const dateMetadata = findDateMetadata(content);
+      const dateMetadata = content && findDateMetadata(content);
       if (!dateMetadata?.match) continue;
+      addItem(
+        anchor,
+        isoDateFromGermanMatch(dateMetadata.match),
+        extractCategory(dateMetadata.metadata, dateMetadata.match[0], normalizeWhitespace(anchor.textContent)),
+      );
+    }
 
-      const date = isoDateFromGermanMatch(dateMetadata.match);
-      const category = extractCategory(dateMetadata.metadata, dateMetadata.match[0], title);
+    // The current page uses <ul class="liste"><li><time datetime>…</time><a>…</a></li></ul>.
+    for (const listItem of doc.querySelectorAll('.liste li')) {
+      const timeElement = listItem.querySelector('time[datetime]');
+      const anchor = listItem.querySelector('a[href]');
+      if (!timeElement || !anchor) continue;
 
-      if (!items.has(url)) {
-        items.set(url, { title, url, date, category });
-      }
+      const parsedDate = parseDate(timeElement.getAttribute('datetime'));
+      if (parsedDate) addItem(anchor, isoDateFromDate(parsedDate));
     }
 
     return [...items.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 120);
