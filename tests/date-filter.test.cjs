@@ -32,7 +32,7 @@ test('parseDate accepts German and ISO dates and rejects impossible values', () 
   assert.equal(helpers.formatDisplayDate(''), 'Ohne Datum');
 });
 
-test('normalizeArticleUrl allows only Schwerin news URLs and rewrites known CMS host', () => {
+test('normalizeArticleUrl allows supported Schwerin article URLs and rewrites known CMS host', () => {
   assert.equal(
     helpers.normalizeArticleUrl('http://10.1.1.252/news/interner-link/', 'https://www.schwerin.de/'),
     'https://www.schwerin.de/news/interner-link/',
@@ -40,6 +40,10 @@ test('normalizeArticleUrl allows only Schwerin news URLs and rewrites known CMS 
   assert.equal(
     helpers.normalizeArticleUrl('/news/oeffentlich/', 'https://www.schwerin.de/presse/'),
     'https://www.schwerin.de/news/oeffentlich/',
+  );
+  assert.equal(
+    helpers.normalizeArticleUrl('/pressemitteilungen/aktuelle-meldung', 'https://www.schwerin.de/'),
+    'https://www.schwerin.de/pressemitteilungen/aktuelle-meldung',
   );
   assert.equal(helpers.normalizeArticleUrl('http://www.schwerin.de/news/unsicher/', 'https://www.schwerin.de/'), '');
   assert.equal(helpers.normalizeArticleUrl('https://example.org/news/fremd/', 'https://www.schwerin.de/'), '');

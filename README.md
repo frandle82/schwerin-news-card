@@ -1,4 +1,4 @@
-# Schwerin News Card v0.4.0
+# Schwerin News Card v0.4.1
 
 Eigenständige Home-Assistant-Dashboard-Karte für Pressemitteilungen der Landeshauptstadt Schwerin. Die Karte läuft komplett im Browser: keine Backend-Integration, kein Python-Skript, keine Home-Assistant-Helfer und kein externer Proxy.
 
@@ -16,7 +16,7 @@ Der Editor bleibt auch während der Eingabe numerischer Werte aktiv. Leere Zwisc
 ## Installation über HACS
 
 1. Dieses Repository als HACS-Dashboard-Repository verwenden.
-2. Release mit passendem Tag installieren, z. B. `v0.4.0`.
+2. Release mit passendem Tag installieren, z. B. `v0.4.1`.
 3. Sicherstellen, dass `/hacsfiles/schwerin-news-card/schwerin-news-card.js` als JavaScript-Modul eingebunden ist.
 4. Dashboard neu laden und bei Bedarf den Browsercache leeren.
 
@@ -50,8 +50,8 @@ Optionale Felder:
 ## Verhalten
 
 - Ruft die Schweriner Pressemitteilungen direkt per Browser Fetch API ab.
-- Parst HTML-Meldungen aus `.event-item-content`.
-- Normalisiert bekannte interne CMS-Links von `http://10.1.1.252/news/...` nach `https://www.schwerin.de/news/...`.
+- Parst sowohl die frühere `.event-item-content`-Struktur als auch die aktuelle Liste unter `.liste`.
+- Normalisiert interne Artikel-Links zu öffentlichen HTTPS-URLs.
 - Zeigt Datumswerte als `TT.MM.JJJJ`.
 - Zeigt keine Artikelbeschreibungen in der Liste.
 - Bietet Tageszähler, Zeitraumfilter, quellengestützte Themenfilter und Stichwortsuche.
@@ -92,6 +92,12 @@ Die Tests verwenden realistische HTML-Fixtures und prüfen Parser, Datumsverarbe
 ## CORS-Hinweis
 
 Die Karte lädt die offizielle Website direkt im Browser. Das funktioniert nur, wenn der Browser die Quelle wegen CORS und Netzwerkerreichbarkeit abrufen darf. Es wird bewusst kein externer Proxy und keine Home-Assistant-Backend-Integration verwendet.
+
+## Änderungen v0.4.1
+
+- Die neue Pressemitteilungsseite unter `/pressemitteilungen/` wird als Standardquelle verwendet.
+- Aktuelle Listeneinträge mit `<time datetime>` und Pressemitteilungs-URLs werden korrekt geparst.
+- Die bisherige `.event-item-content`-Struktur bleibt weiterhin unterstützt.
 
 ## Änderungen v0.4.0
 
